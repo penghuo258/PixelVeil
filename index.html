@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelVeil • Offline image redaction</title>
+<meta name="description" content="Redact images locally. Review suggested areas, brush in edits and export a flattened PNG. English, 中文, 日本語.">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:0 5%;background:#101919;color:#eef7f2;font:16px/1.6 system-ui,sans-serif}
+nav,footer,section{display:flex;align-items:center;gap:16px}nav{padding:25px 0;border-bottom:1px solid #2b4241}b{font-size:21px;letter-spacing:-.5px;margin-right:auto}
+select,a,button{color:inherit;background:none;font:inherit;border:none;cursor:pointer}select{background:#192726;padding:7px;border-radius:8px}
+main{display:grid;grid-template-columns:1.2fr 1fr;gap:6%;align-items:center;padding:11vh 0}
+h1{font-size:clamp(36px,5vw,66px);line-height:1.11;letter-spacing:-.04em;margin:20px 0}p,footer{color:#abc4bf}small{color:#84eccd;letter-spacing:.08em}
+section{flex-wrap:wrap;gap:10px;margin:28px 0 10px}button{padding:12px 18px;border-radius:10px;border:1px solid #557e75;font-weight:600}
+button:first-child{background:#80eac9;color:#0f2927}button:disabled{opacity:.55}
+canvas{width:100%;border-radius:24px;box-shadow:0 20px 50px #0004}footer{border-top:1px solid #2b4241;padding:20px 0;font-size:14px}#status{font-size:13px}a:hover{color:#80eac9}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:32px 0;gap:25px}canvas{max-width:370px}footer{display:block}button{padding:10px 12px;font-size:14px}}
+</style>
+<nav><b>PixelVeil</b><select id="lang" aria-label="Language"><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option></select><a href="https://github.com/penghuo258/PixelVeil">GitHub ↗</a></nav>
+<main><div><small>PIXELVEIL &nbsp; / &nbsp; 2.5</small><h1></h1><p></p><section><button id="start"></button><button id="download"></button></section><div role="status" id="status"></div></div>
+<canvas width="640" height="640" aria-label="Pixel mosaic landscape"></canvas></main>
+<footer><span></span><a href="https://github.com/penghuo258/PixelVeil/blob/master/NOTICE.md">AGPL-3.0</a></footer>
+<script src="bundle.js"></script><script>
+const copy={
+en:['Redact photos on your device.','Review suggested regions or paint your own. Export a flattened PNG without uploading your photo.','Open editor','Offline HTML ↓','First load downloads about 23 MB. Save the HTML to use it offline.','Check every image before sharing. Detection can miss details.','Preparing the editor…','Download failed. Please retry.','Offline file ready.'],
+zh:['照片打码，在本机完成。','先预览候选区域，也可以一键自动遮罩或手动补选。导出单层 PNG，图片不上传。','打开编辑器','下载离线 HTML ↓','首次加载约 23 MB。保存 HTML 后可断网使用。','自动识别可能漏检，分享前请检查整张图片。','正在准备编辑器…','加载失败，请重试。','离线文件已就绪。'],
+ja:['端末内で画像をマスク。','候補を確認して範囲を追加するか、自動で処理できます。画像を送信せずに単層の PNG として保存します。','エディターを開く','オフライン版 ↓','初回は約 23 MB を取得します。保存した HTML はオフラインで使えます。','自動検出には見落としがあります。共有前に画像全体をご確認ください。','準備中…','読み込みに失敗しました。再試行してください。','保存の準備ができました。']}
+const $=q=>document.querySelector(q),lang=$('#lang')
+lang.value=copy[navigator.language.slice(0,2)]?navigator.language.slice(0,2):'en'
+lang.onchange=()=>{document.documentElement.lang=lang.value;['h1','p','#start','#download','#status','footer span'].forEach((q,i)=>$(q).textContent=copy[lang.value][i])}
+lang.onchange()
+const c=$('canvas'),g=c.getContext('2d'),sky=g.createLinearGradient(0,0,0,640)
+sky.addColorStop(0,'#2b7f82');sky.addColorStop(.56,'#ffca91');sky.addColorStop(1,'#145760')
+g.fillStyle=sky;g.fillRect(0,0,640,640);g.fillStyle='#fff1b6';g.beginPath();g.arc(391,243,112,0,Math.PI*2);g.fill()
+for(let i=0;i<5;i++){g.fillStyle=['#dd8a75','#995f66','#4d5964','#24525a','#103f45'][i];for(let x=0;x<640;x++){
+const y=290+69*i+Math.sin(x/88+i*2)*60+Math.sin(x/23+i)*13+Math.sin(x*.7)*3;g.fillRect(x,y,1,640-y)}}
+const mini=document.createElement('canvas');mini.width=mini.height=10;mini.getContext('2d').drawImage(c,180,120,320,320,0,0,10,10);g.imageSmoothingEnabled=false;g.drawImage(mini,180,120,320,320);g.strokeStyle='white';g.lineWidth=3;g.strokeRect(180,120,320,320)
+async function read(file,bin){
+ const r=await fetch(file);if(!r.ok)throw Error(file)
+ if(!bin)return r.text()
+ const buf=new Uint8Array(await r.arrayBuffer()),parts=[]
+ for(let i=0;i<buf.length;i+=24576)parts.push(btoa(String.fromCharCode(...buf.subarray(i,i+24576))))
+ return parts.join('')
+}
+let html
+async function launch(download){
+ const t=copy[lang.value];$('#status').textContent=t[6];$('#start').disabled=$('#download').disabled=lang.disabled=true
+ try{
+ html=html||await assemble(read)
+ const src=html.replace('let preferred=navigator.language.slice(0,2)',"let preferred='"+lang.value+"'").replace("preferred=localStorage.getItem('pixelveil-lang')||preferred","preferred=preferred")
+ const url=URL.createObjectURL(new Blob([src],{type:'text/html;charset=utf-8'}))
+ if(download){const a=document.createElement('a');a.href=url;a.download='PixelVeil.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('#status').textContent=t[8]}
+ else location.assign(url)
+ }catch{ $('#status').textContent=t[7] }
+ finally{$('#start').disabled=$('#download').disabled=lang.disabled=false}
+}
+$('#start').onclick=()=>launch(false);$('#download').onclick=()=>launch(true)
+</script></html>

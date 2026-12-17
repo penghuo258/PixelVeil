@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'local.pixel.editor'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'local.pixel.editor'
+        minSdk 23
+        targetSdk 34
+        versionCode 7
+        versionName '2.5'
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['.']
+        java.include 'MainActivity.java'
+        res.srcDirs = ['res']
+        assets.srcDirs = ['build/editor']
+    }
+}
+tasks.register('copyEditor', Copy) {
+    from '../dist/index.html'
+    into 'build/editor'
+    doFirst {
+        if (!file('../dist/index.html').exists()) throw new GradleException('Run node bundle.js first')
+    }
+}
+preBuild.dependsOn copyEditor

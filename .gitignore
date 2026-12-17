@@ -1,0 +1,11 @@
+dist/
+*.apk
+*.jks
+*.keystore
+.env*
+node_modules/
+local.properties
+*.key
+*.pem
+android/.gradle/
+android/build/
