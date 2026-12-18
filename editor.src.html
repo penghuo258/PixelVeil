@@ -44,8 +44,59 @@ main{flex-direction:column}aside{width:100%;padding:12px;border-top:1px solid va
 #language{background:#293136;border:1px solid #405052;border-radius:7px;color:white;padding:7px 3px}
 @media(max-width:600px){header b,header>svg{display:none}header button{padding:6px 4px}#language{max-width:65px}#effects button{font-size:10px}#modes button{font-size:11px}#review button{font-size:11px}#info{min-width:0}#profile,#choice{padding:6px 1px}}
 @media(max-width:365px){header button svg{display:none}nav button svg,#share svg{display:block}#effects button{font-size:9px}#modes svg{display:none}}
+
+#tools{display:flex;gap:6px;align-items:stretch}
+#tool{color:var(--a);background:#213c37;border-color:#468976;font-size:12px;gap:4px;padding:6px;touch-action:pan-y}
+#tool:after{content:"⌄"}#tool[aria-expanded=true]:after{content:"⌃"}
+#tool canvas{width:25px;height:24px;border-radius:4px}
+#modes{flex:1;gap:4px}
+#effects{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;gap:6px;padding:6px 0;touch-action:pan-x}
+#effects button{flex:0 0 69px;scroll-snap-align:start;padding:4px}
+#effects canvas{width:58px;height:31px}
+#quick{margin-top:5px;gap:6px}
+#quick button,#bulk button{min-height:32px;padding:5px 6px;font-size:12px}
+#prefs{gap:6px}#prefs select{font-size:12px;padding:5px 3px}
+#prefs label{margin:0 0 0 auto!important}
+#sliders label{margin:10px 0}
+.review aside>#sliders{display:block!important}
+.review #sliders label:first-child{display:none}
+#policy{line-height:1.35}
+#result{font-size:11px}
+#boxes svg{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+@media(max-width:760px) and (orientation:portrait){
+ header{height:44px}footer{height:34px}
+ aside{padding:7px 10px calc(7px + env(safe-area-inset-bottom));max-height:49vh}
+ #policy{margin:4px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px}
+ #policy #result{font-size:10px}
+ #tools,#modes{margin:0;gap:4px}
+ #tool{font-size:11px;min-height:35px}
+ #modes button{font-size:11px;padding:5px 1px;gap:3px}
+ #modes svg{width:15px;height:15px}
+ #sliders{display:flex;gap:12px}
+ #sliders label{font-size:11px;min-width:0;flex:1;gap:3px;margin:3px 0;height:29px}
+ #sliders input{width:30px;margin:0}
+ #sliders output{width:auto;font-size:10px}
+ #bulk{gap:6px}#bulk button{min-height:29px;padding:4px 6px}
+ #review p{font-size:11px;line-height:1.35;margin:4px 0}
+ #chips{margin:3px 0}#review .row{margin-top:4px}
+}
+@media(max-width:375px){#tool canvas,#modes svg{display:none}}
+@media(orientation:landscape) and (max-height:500px){aside{width:254px}#tool canvas{display:none}#modes button{padding:4px 1px}#modes{margin:0}}
+
+#bulk{display:contents}
+#quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#localFiles{padding:5px;min-width:34px}
+@media(max-width:760px) and (orientation:portrait){
+ header{height:41px;justify-content:space-between}
+ header i{display:none}
+ #quick{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:3px 0}
+ #quick button,#bulk button{min-width:0;min-height:32px;font-size:clamp(10px,3vw,12px);padding:3px 1px}
+ #prefs select{flex:1;min-width:0}
+ #sliders label{margin:1px 0}
+}
+@media(max-width:370px){header{padding:0 3px;gap:1px}header button{padding:4px;min-width:30px}}
 </style>
-<header><svg style="width:30px;height:30px;fill:var(--a);stroke:none" viewBox="0 0 24 24"><path d="M2 2h9v9H2zm0 11h9v9H2zm11 0h9v9h-9zm0-9h6v6h-6zm7-4h4v4h-4z"/></svg><b>PixelVeil</b><small>完全离线</small><i></i><select id="language" aria-label="Language"><option value="zh">中文</option><option value="en">EN</option><option value="ja">日本語</option></select><nav><button id="undo" title="撤销"></button><button id="redo" title="重做"></button></nav><button id="open">打开</button><button id="share" title="保存并分享" hidden></button><button id="save">导出</button><input hidden type="file" id="file" accept="image/*"></header>
+<header><svg style="width:30px;height:30px;fill:var(--a);stroke:none" viewBox="0 0 24 24"><path d="M2 2h9v9H2zm0 11h9v9H2zm11 0h9v9h-9zm0-9h6v6h-6zm7-4h4v4h-4z"/></svg><b>PixelVeil</b><small>完全离线</small><i></i><select id="language" aria-label="Language"><option value="zh">中文</option><option value="en">EN</option><option value="ja">日本語</option></select><nav><button id="undo" title="撤销"></button><button id="redo" title="重做"></button></nav><button id="open" title="相册">打开</button><button id="localFiles" title="本地文件" aria-label="本地文件"></button><button id="share" title="保存并分享" hidden></button><button id="save">导出</button><input hidden type="file" id="file" accept="image/*"></header>
 <main><section><div id="stage"><div id="paper"><canvas id="photo"></canvas><canvas id="mark"></canvas><div id="boxes"></div></div><div id="tip" hidden></div></div>
 <footer><span id="info"></span><i></i><button id="minus" title="缩小"></button><span id="zoom"></span><button id="plus" title="放大"></button><button id="fit" title="适应窗口"></button><button id="compare">按住对比</button></footer></section>
 <aside><div id="review" hidden>
@@ -54,19 +105,19 @@ main{flex-direction:column}aside{width:100%;padding:12px;border-top:1px solid va
 <div id="chips"></div>
 <div class="row"><button id="pick">全选</button><button id="none">全不选</button><button id="move">移动</button></div>
 <div class="row" id="actions"><button id="discard">取消</button><button id="commit">一键打码</button></div>
-</div><div class="row"><select id="profile" aria-label="识别模型"><option value="deep" selected>防漏扫</option><option value="anime">二次元</option><option value="both">双模型</option><option value="model">通用</option></select><select id="choice" aria-label="自动遮罩方式"><option>马赛克</option><option>黑色遮挡</option></select><label style="margin-left:auto;display:inline-flex;margin:0;gap:3px;font-size:12px"><input id="sensitive" type="checkbox" checked>高灵敏度</label></div>
-<div class="row" style="margin-top:7px"><button id="auto">自动打码</button><button id="preview">识别预览</button></div>
-<div id="policy"><strong id="grid"></strong><div id="result" style="clear:both" role="status">请复核根源轮廓、结合及插入位置。</div></div><h2>遮罩效果<i></i><small>选择后在图上涂抹</small></h2><div id="effects"></div><hr><h2>区域选择</h2><div id="modes"></div>
-<label>笔刷大小<input id="size" type="range" min="1" max="40" value="10"><output></output></label>
+</div><div class="row" id="prefs"><select id="profile" aria-label="识别模型"><option value="deep" selected>防漏扫</option><option value="anime">二次元</option><option value="both">双模型</option><option value="model">通用</option></select><select id="choice" aria-label="自动遮罩方式"><option>马赛克</option><option>黑色遮挡</option></select><label style="margin-left:auto;display:inline-flex;margin:0;gap:3px;font-size:12px"><input id="sensitive" type="checkbox" checked>高灵敏度</label></div>
+<div class="row" id="quick"><button id="auto">自动打码</button><button id="preview">识别预览</button><div class="row" id="bulk"><button id="all">全选应用</button><button id="clear">清除全部</button></div></div>
+<div id="policy"><strong id="grid"></strong><div id="result" style="clear:both" role="status">请复核根源轮廓、结合及插入位置。</div></div><h2>遮罩效果<i></i><small>选择后在图上涂抹</small></h2><div id="tools"><button id="tool" aria-expanded="false" aria-controls="effects"></button><div id="modes"></div></div><div id="effects" hidden></div>
+<div id="sliders"><label>笔刷大小<input id="size" type="range" min="1" max="40" value="10"><output></output></label>
 <label id="strength">效果强度<input id="power" type="range" min="1" max="10" value="5"><output></output></label>
-<div class="row"><button id="all">全选应用</button><button id="clear">清除全部</button></div></aside></main>
+</div></aside></main>
 <script>
 'use strict'
 const $=id=>document.getElementById(id),photo=$('photo'),mark=$('mark'),stage=$('stage'),paper=$('paper'),ctx=photo.getContext('2d',{willReadFrequently:true}),pen=mark.getContext('2d')
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}
 const original=canvas(1,1)
 function icon(el,d){el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>')}
-Object.entries({undo:'M9 5L3 11l6 6M4 11h10q7 0 7 8',redo:'M15 5l6 6-6 6m5-6H10q-7 0-7 8',open:'M2 19V5h7l3 3h9v3M2 19l4-8h17l-4 8Z',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',plus:'M4 12h16M12 4v16',minus:'M4 12h16',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',compare:'M2 12Q12 -3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',share:'M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3'}).forEach(([k,d])=>icon($(k),d))
+Object.entries({undo:'M9 5L3 11l6 6M4 11h10q7 0 7 8',redo:'M15 5l6 6-6 6m5-6H10q-7 0-7 8',open:'M3 4H21V20H3ZM3 16L9 10L14 15L17 12L21 16M16 8h1',localFiles:'M2 19V5h7l3 3h9v3M2 19l4-8h17l-4 8Z',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',plus:'M4 12h16M12 4v16',minus:'M4 12h16',fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',compare:'M2 12Q12 -3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',share:'M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3'}).forEach(([k,d])=>icon($(k),d))
 let W,H,mode=0,effect=0,timer
 function toast(s){clearTimeout(timer);$('tip').textContent=s;$('tip').hidden=false;timer=setTimeout(()=>$('tip').hidden=true,2700)}
 function scene(c){
@@ -148,6 +199,28 @@ function options(id,names,fn){
 options('modes','画笔 矩形 橡皮擦 移动',j=>{mode=j;stage.style.cursor=j===3?'grab':'crosshair';$('size').disabled=j===1||j===3})
 options('effects','马赛克 模糊 色调分离 交叉线条 素描 黑色遮挡',j=>{effect=j;$('power').disabled=j===5;if(mode>1)$('modes').firstChild.click()})
 for(let id of ['size','power']){let a=$(id);a.oninput=()=>a.nextElementSibling.textContent=a.value+(id==='size'?'%':' / 10');a.oninput()}
+const tool=$('tool'),strip=$('effects')
+function showStrip(open){
+ strip.hidden=!open;tool.setAttribute('aria-expanded',String(open));layout()
+ if(open)strip.scrollLeft=strip.children[effect].offsetLeft-strip.firstChild.offsetLeft
+}
+function syncTool(){
+ const active=strip.children[effect],c=canvas(50,48)
+ c.getContext('2d').drawImage(active.querySelector('canvas'),0,0,50,48)
+ tool.replaceChildren(c,document.createTextNode(active.textContent))
+}
+syncTool()
+strip.addEventListener('click',e=>{if(e.target.closest('button')){syncTool();showStrip(false)}})
+let swipeX=null,suppressTap=false
+tool.onpointerdown=e=>{swipeX=e.clientX;suppressTap=false;tool.setPointerCapture(e.pointerId)}
+tool.onpointercancel=()=>swipeX=null
+tool.onpointerup=e=>{
+ if(swipeX===null)return
+ const d=e.clientX-swipeX;swipeX=null
+ if(Math.abs(d)>22){suppressTap=true;strip.children[(effect+(d<0?1:5))%6].click()}
+}
+tool.onclick=e=>{if(suppressTap&&e.detail){suppressTap=false;return}showStrip(strip.hidden)}
+tool.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();strip.children[(effect+(e.key==='ArrowRight'?1:5))%6].click()}}
 let past=[],future=[],cached='',filtered=canvas(1,1)
 function historyUI(){
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
@@ -198,13 +271,23 @@ function apply(full=false,erase=false,regions=null){
  let img=ctx.getImageData(x,y,w,h)
  ctx.save()
  if(regions){
- for(let [l,t,r,b] of regions)ctx.drawImage(source,l,t,r-l,b-t,l,t,r-l,b-t)
+ for(const rect of regions){
+ const [l,t,r,b]=rect
+ if(rect.interior){
+ ctx.save();ctx.clip(rect.interior);ctx.drawImage(source,l,t,r-l,b-t,l,t,r-l,b-t);ctx.restore()
+ }else ctx.drawImage(source,l,t,r-l,b-t,l,t,r-l,b-t)
+ }
  }else if(!full){
  pen.clearRect(0,0,W,H);pen.globalAlpha=1;paint()
- pen.globalCompositeOperation='source-in';pen.drawImage(source,0,0);pen.globalCompositeOperation='source-over'
- ctx.globalCompositeOperation='destination-out';ctx.lineWidth=radius*2;ctx.lineJoin=ctx.lineCap='round'
- if(mode===1)ctx.fill(path);else ctx.stroke(path)
- ctx.globalCompositeOperation='lighter';ctx.drawImage(mark,x,y,w,h,x,y,w,h)
+ // One coverage mask, no destination-out or separate antialias passes.
+ const src=source.getContext('2d')
+ for(let row=0;row<h;row+=128){
+ const rows=Math.min(128,h-row),mask=pen.getImageData(x,y+row,w,rows).data
+ const chunk=src.getImageData(x,y+row,w,rows),d=new Uint32Array(chunk.data.buffer)
+ const before=new Uint32Array(img.data.buffer,row*w*4,w*rows)
+ for(let i=0;i<d.length;i++)if(mask[i*4+3]<128)d[i]=before[i]
+ ctx.putImageData(chunk,x,y+row)
+ }
  }else{ctx.clearRect(0,0,W,H);ctx.drawImage(source,0,0)}
  ctx.restore();past.push({x,y,img});future=[];historyUI()
 }
@@ -291,8 +374,16 @@ function loadImage(src,demo=false){
  if(demo)toast('在示例上拖动试用，或打开本地图片')
  else $('tip').hidden=true
 }
-$('open').onclick=()=>$('file').click()
+function openImage(files){
+ if(window.Android?.selectFiles)Android.selectFiles(files)
+ $('file').multiple=true
+ $('file').accept=files&&!window.Android?'.png,.jpg,.jpeg,.webp,.bmp,.gif,.avif,.heic,.heif,.jfif,.apng':'image/*'
+ $('file').click()
+}
+$('open').onclick=()=>openImage(false)
+$('localFiles').onclick=()=>openImage(true)
 function read(f){
+ if(batchBusy)return
  if(review)return toast("请先完成或取消复核")
  if(!f||past.length&&!confirm(tr('打开新图片会清除当前编辑，继续吗？')))return
  if(f.type==='image/svg+xml'||f.size>64*1024*1024){toast('请选择 64 MB 以内的位图');return}
@@ -301,7 +392,7 @@ function read(f){
  img.onerror=()=>{URL.revokeObjectURL(url);toast('无法读取，请尝试 PNG 或 JPEG 图片')}
  img.src=url
 }
-$('file').onchange=e=>{read(e.target.files[0]);e.target.value=''}
+$('file').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';if(files.length>1)batchRun(files);else read(files[0])}
 window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();read(e.dataTransfer.files[0])}
 window.onpaste=e=>read(e.clipboardData.files[0])
 function save(share){
@@ -315,8 +406,109 @@ function save(share){
 }
 $('save').onclick=()=>save(false)
 if(navigator.share||window.Android){$('share').hidden=false;$('share').onclick=()=>save(true)}
-window.onkeydown=e=>{if(e.ctrlKey||e.metaKey){let key=e.key.toLowerCase(),id=key==='z'&&!e.shiftKey?'undo':key==='y'||key==='z'?'redo':key==='s'?'save':key==='o'?'open':null;if(id){e.preventDefault();$(id).click()}}}
-let review=null,drag=null,panReview=false;let revision=0;let demo=canvas(1440,960);scene(demo);loadImage(demo,true);demo.width=1
+window.onkeydown=e=>{if(batchBusy)return;if(e.ctrlKey||e.metaKey){let key=e.key.toLowerCase(),id=key==='z'&&!e.shiftKey?'undo':key==='y'||key==='z'?'redo':key==='s'?'save':key==='o'?'open':null;if(id){e.preventDefault();$(id).click()}}}
+let review=null,drag=null,panReview=false;let revision=0;if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>layout()).observe(stage)
+let demo=canvas(1440,960);scene(demo);loadImage(demo,true);demo.width=1
+</script>
+<script>
+if(window.Android?.testAds?.())document.querySelector('header small').textContent='AdMob Test'
+const bt=(zh,en,ja)=>({zh,en,ja})[$('language').value]||en
+let batchBusy=false
+function makeArchive(rows){
+ const table=Uint32Array.from({length:256},(_,x)=>{for(let j=0;j<8;j++)x=(x>>>1)^((x&1)?0xedb88320:0);return x})
+ const local=[],central=[]
+ let offset=0,size=0
+ function bytes(...fields){
+  let a=[]
+  for(let n of fields) a.push(n&255,n>>>8&255)
+  return new Uint8Array(a)
+ }
+ for(const {data,num} of rows){
+  let crc=-1
+  for(const b of data)crc=(crc>>>8)^table[(crc^b)&255]
+  crc=~crc
+  const n=data.length,name=new TextEncoder().encode('Mask-'+num+'.png')
+  const common=bytes(20,0,0,0,33,crc,crc>>>16,n,n>>>16,n,n>>>16,name.length,0)
+  local.push(bytes(0x4b50,0x0403),common,name,data)
+  central.push(bytes(0x4b50,0x0201,20),common,bytes(0,0,0,0,0,offset,offset>>>16),name)
+  offset+=30+name.length+n;size+=46+name.length
+ }
+ return new Blob([...local,...central,bytes(0x4b50,0x0605,0,0,rows.length,rows.length,size,size>>>16,offset,offset>>>16,0)],{type:'application/zip'})
+}
+async function batchRun(files){
+ if(batchBusy||review||scanning)return
+ if(files.length>30)return alert(bt('每批最多 30 张','Select up to 30 images','最大30枚です'))
+ if(!confirm(bt('自动处理并复核后导出 ZIP。将替换当前编辑，继续吗？','Replace current edits, auto-mask and review before ZIP export?','編集中の画像を置き換え、自動処理と確認後にZIP出力しますか？')))return
+ if(window.Android?.testAds?.()&&files.length>3){
+  batchBusy=true
+  const watch=confirm(bt('观看测试广告解锁本批 30 张和 2 小时免插屏。取消可免费处理前 3 张。','Watch a test ad for 30 images this batch and 2 hours without interstitials. Cancel for the first 3 free.','テスト広告で今回30枚と2時間の全画面広告なし。キャンセルで先頭3枚を無料処理。'))
+  let earned=false
+  if(watch)earned=await new Promise(resolve=>{
+   window.rewardDone=ok=>{delete window.rewardDone;resolve(ok)}
+   try{Android.requestReward()}catch{window.rewardDone(false)}
+  })
+  batchBusy=false
+  if(!earned){
+   if(watch&&!confirm(bt('未获得奖励，继续处理前 3 张？','No reward. Continue with 3 images?','報酬なし。先頭3枚で続けますか？')))return
+   files=files.slice(0,3)
+  }
+ }
+ const d=document.createElement('dialog')
+ d.style.cssText='background:#192327;color:white;border:1px solid #425457;border-radius:15px;width:min(92vw,490px);padding:16px;text-align:center'
+ document.body.append(d)
+ const title=document.createElement('p'),actions=document.createElement('div'),pic=new Image()
+ actions.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center'
+ pic.style.cssText='max-width:100%;max-height:50vh;object-fit:contain;margin-bottom:10px'
+ d.append(title,pic,actions)
+ const button=(label,fn)=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;actions.append(b);return b}
+ let stop=false,url,used=0,index=0
+ const rows=[],skip=[]
+ function close(){URL.revokeObjectURL(url);d.close();d.remove();batchBusy=false}
+ d.oncancel=e=>e.preventDefault()
+ d.showModal();batchBusy=true
+ button(bt('停止','Stop','停止'),()=>{stop=true;cancelled=true})
+ for(let i=0;i<files.length&&!stop;i++){
+  title.textContent=bt('离线处理','Processing offline','端末で処理中')+' '+(i+1)+' / '+files.length
+  const f=files[i],src=URL.createObjectURL(f)
+  try{
+   if(f.size>67108864||f.type==='image/svg+xml')throw Error()
+   const img=new Image();img.src=src;await img.decode()
+   if(stop)break
+   const rev=revision;loadImage(img)
+   if(rev===revision||!await runDetection(false)||!past.length)throw Error()
+   const blob=await new Promise(resolve=>photo.toBlob(resolve))
+   if(!blob||used+blob.size>(window.Android?16:96)*1048576)throw Error()
+   rows.push({num:i+1,data:new Uint8Array(await blob.arrayBuffer()),keep:true})
+   used+=blob.size
+  }catch{skip.push(i+1)}finally{URL.revokeObjectURL(src)}
+ }
+ function render(){
+  URL.revokeObjectURL(url);actions.replaceChildren()
+  const r=rows[index],count=rows.filter(x=>x.keep).length
+  title.textContent=bt('复核','Review','確認')+' '+(r?'#'+r.num:'—')+' · ZIP '+count+'/'+files.length+' · '+bt('跳过或未处理','Skipped or unprocessed','未処理')+' '+(files.length-rows.length)+(skip.length?' (#'+skip.join(', ')+')':'')
+  if(r){
+   pic.src=url=URL.createObjectURL(new Blob([r.data],{type:'image/png'}))
+   button('‹',()=>{index--;render()}).disabled=!index
+   button(r.keep?bt('✓ 保留','✓ Include','✓ 含める'):bt('已排除','Excluded','除外中'),()=>{r.keep=!r.keep;render()})
+   button('›',()=>{index++;render()}).disabled=index===rows.length-1
+   button('ZIP ↓',async function(){
+    this.disabled=true
+    try{
+     const blob=makeArchive(rows.filter(x=>x.keep)),name='PixelVeil-'+Date.now()+'.zip'
+     if(window.Android){
+      const reader=new FileReader()
+      await new Promise((ok,no)=>{reader.onload=ok;reader.onerror=no;reader.readAsDataURL(blob)})
+      Android.save(reader.result,name,false)
+     }else{
+      const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+     }
+    }catch{alert(bt('导出失败','Export failed','出力失敗'))}finally{this.disabled=false}
+   }).disabled=!count
+  }
+  button(bt('关闭','Close','閉じる'),close)
+ }
+ render()
+}
 </script>
 <!--OFFLINE-->
 </html>

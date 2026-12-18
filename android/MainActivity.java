@@ -1,6 +1,12 @@
 package local.pixel.editor;
 
 import android.app.Activity;
+import android.os.Build;
+
+import android.provider.Settings;
+import android.provider.MediaStore;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -17,13 +23,13 @@ import android.widget.Toast;
 import java.io.IOException;
 import java.io.OutputStream;
 
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
     private static final int OPEN = 10, SAVE = 11;
     private WebView editor;
     private ValueCallback<Uri[]> picker;
     private String pending;
     private volatile String lang = java.util.Locale.getDefault().getLanguage();
-    private String localized(String zh, String en, String ja) {
+    protected String localized(String zh, String en, String ja) {
         return "zh".equals(lang) ? zh : "ja".equals(lang) ? ja : en;
     }
     private boolean writing;
@@ -51,19 +57,81 @@ public final class MainActivity extends Activity {
                                                       FileChooserParams params) {
                 if (picker != null) return false;
                 picker = callback;
-                Intent intent = document(Intent.ACTION_OPEN_DOCUMENT, "image/*");
-                try {
-                    startActivityForResult(intent, OPEN);
-                } catch (RuntimeException e) {
-                    picker = null;
-                    callback.onReceiveValue(null);
-                    message(localized("无法打开系统文件选择器", "Cannot open file picker", "ファイルを選択できません"));
-                }
+                boolean files = filesNext; filesNext = false;
+                launchPicker(!files);
                 return true;
             }
         });
         editor.addJavascriptInterface(new ExportBridge(), "Android");
         editor.loadUrl("file:///android_asset/index.html");
+        if(!adsEnabled()) firstAccess();
+    }
+
+    private void cancelPicker() {
+        ValueCallback<Uri[]> cb = picker;
+        picker = null;
+        if (cb != null) cb.onReceiveValue(null);
+    }
+
+    private volatile boolean filesNext;
+
+    private void firstAccess() {
+        android.content.SharedPreferences prefs = getSharedPreferences("access", MODE_PRIVATE);
+        if (prefs.getBoolean("photos", false)) return;
+        prefs.edit().putBoolean("photos", true).apply();
+        String read = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE;
+        if (checkSelfPermission(read) == PackageManager.PERMISSION_GRANTED) {
+            offerStorage();
+            return;
+        }
+        requestPermissions(Build.VERSION.SDK_INT >= 34 ?
+                new String[]{read, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED} : new String[]{read}, 21);
+    }
+
+    private void offerStorage() {
+        if (Build.VERSION.SDK_INT < 30 || android.os.Environment.isExternalStorageManager() || isFinishing()) return;
+        new AlertDialog.Builder(this)
+            .setTitle(localized("所有文件访问权限","All files access","すべてのファイルへのアクセス"))
+            .setMessage(localized("此权限允许读写共享存储中的文件，包括非图片文件。可跳过，仍能用相册和文件按钮选图。",
+                "This allows reading and writing shared files, including non-images. You can skip and still select images from Photos or Files.",
+                "画像以外も含む共有ファイルを読み書きできます。スキップしても写真やファイルから選択できます。"))
+            .setNegativeButton(localized("跳过","Skip","スキップ"), null)
+            .setPositiveButton(localized("打开设置","Settings","設定"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface dialog, int which) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException e) {
+                        try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
+                        catch (RuntimeException unavailable) { message(localized("无法打开设置","Settings unavailable","設定を開けません")); }
+                    }
+                }
+            }).show();
+    }
+
+    private void launchPicker(boolean gallery) {
+        Intent files = document(Intent.ACTION_OPEN_DOCUMENT, "image/*");
+        files.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        Intent pick = new Intent("android.provider.action.PICK_IMAGES").setType("image/*");
+        int limit = Build.VERSION.SDK_INT >= 33 ? Math.min(30, MediaStore.getPickImagesMaxLimit()) : 30;
+        pick.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, limit);
+        Intent legacy = document(Intent.ACTION_GET_CONTENT, "image/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        Intent[] choices = gallery ? new Intent[]{pick, legacy, files} : new Intent[]{files};
+        for (Intent intent : choices) {
+            try {
+                intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(intent, OPEN);
+                return;
+            } catch (RuntimeException unavailable) { /* use next picker */ }
+        }
+        cancelPicker();
+        message(localized("无法打开系统文件选择器","Cannot open file picker","ファイルを選択できません"));
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code == 21) offerStorage();
     }
 
     private Intent document(String action, String type) {
@@ -75,7 +143,18 @@ public final class MainActivity extends Activity {
         Toast.makeText(getApplicationContext(), text, Toast.LENGTH_SHORT).show();
     }
 
+    protected boolean adsEnabled(){return false;}
+    protected void exported(){}
+    protected void unlock(){finishReward(false);}
+    protected void finishReward(boolean ok){
+        if(!isDestroyed()) editor.evaluateJavascript("window.rewardDone && window.rewardDone("+ok+")",null);
+    }
     public final class ExportBridge {
+        @JavascriptInterface public boolean testAds(){return adsEnabled();}
+        @JavascriptInterface public void requestReward(){
+            runOnUiThread(new Runnable(){public void run(){unlock();}});
+        }
+        @JavascriptInterface public void selectFiles(boolean files) { filesNext = files; }
         @JavascriptInterface public void language(String code) { lang = code; }
         @JavascriptInterface public void save(final String data, final String filename, final boolean share) {
             runOnUiThread(new Runnable() {
@@ -87,6 +166,7 @@ public final class MainActivity extends Activity {
                     }
                     String type;
                     if (data != null && data.startsWith("data:image/png;base64,")) type = "image/png";
+                    else if (!share && data != null && data.startsWith("data:application/zip;base64,")) type = "application/zip";
                     else if (data != null && data.startsWith("data:image/jpeg;base64,")) type = "image/jpeg";
                     else {
                         message(localized("导出失败，请减小图片尺寸后重试", "Try exporting a smaller image", "小さい画像でお試しください"));
@@ -108,12 +188,28 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent intent) {
         super.onActivityResult(code, result, intent);
+        
         final Uri uri = result == RESULT_OK && intent != null ? intent.getData() : null;
         boolean valid = uri != null && "content".equals(uri.getScheme());
         if (code == OPEN && picker != null) {
             ValueCallback<Uri[]> callback = picker;
             picker = null;
-            callback.onReceiveValue(valid ? new Uri[]{uri} : null);
+            android.content.ClipData list = result == RESULT_OK && intent != null ? intent.getClipData() : null;
+            if (list != null && list.getItemCount() > 0) {
+                int n = list.getItemCount();
+                if (n > 30) {
+                    message(localized("每批最多30张","Up to 30 images","最大30枚です"));
+                    callback.onReceiveValue(null);
+                    return;
+                }
+                Uri[] selected = new Uri[n];
+                for(int i=0;i<n;i++){
+                    Uri item=list.getItemAt(i).getUri();
+                    if(item==null || !"content".equals(item.getScheme())) {callback.onReceiveValue(null);return;}
+                    selected[i]=item;
+                }
+                callback.onReceiveValue(selected);
+            } else callback.onReceiveValue(valid ? new Uri[]{uri} : null);
         } else if (code == SAVE) {
             final String data = pending;
             pending = null;
@@ -136,7 +232,8 @@ public final class MainActivity extends Activity {
                     runOnUiThread(new Runnable() {
                         @Override public void run() {
                             writing = false;
-                            message(saved ? localized("图片已保存", "Image saved", "保存しました") : localized("保存失败，请检查可用空间或更换目录", "Check free space or try another folder", "空き容量や保存先をご確認ください"));
+                            message(saved ? localized("文件已保存", "File saved", "保存しました") : localized("保存失败，请检查可用空间或更换目录", "Check free space or try another folder", "空き容量や保存先をご確認ください"));
+                            if(saved && !shareAfterSave) exported();
                             if (saved && shareAfterSave && !isDestroyed() && !isFinishing()) {
                                 Intent send = new Intent(Intent.ACTION_SEND).setType("image/png")
                                         .putExtra(Intent.EXTRA_STREAM, uri)
@@ -170,7 +267,7 @@ public final class MainActivity extends Activity {
             message(localized("正在保存图片，请稍候", "Saving image", "画像を保存中です"));
             return;
         }
-        new AlertDialog.Builder(this).setMessage(localized("退出编辑器？未导出的修改将丢失。", "Exit? Unsaved changes will be lost.", "終了すると未保存の編集は失われます。"))
+        new AlertDialog.Builder(MainActivity.this).setMessage(localized("退出编辑器？未导出的修改将丢失。", "Exit? Unsaved changes will be lost.", "終了すると未保存の編集は失われます。"))
                 .setNegativeButton(localized("继续编辑", "Keep editing", "編集を続ける"), null)
                 .setPositiveButton(localized("退出", "Exit", "終了"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface dialog, int which) { finish(); }
@@ -186,3 +283,4 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
 }
+

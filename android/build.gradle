@@ -2,16 +2,26 @@ plugins { id 'com.android.application' version '8.7.3' }
 android {
     namespace 'local.pixel.editor'
     compileSdk 35
+    buildToolsVersion "35.0.0"
     defaultConfig {
         applicationId 'local.pixel.editor'
         minSdk 23
         targetSdk 34
-        versionCode 7
-        versionName '2.5'
+        versionCode 13
+        versionName '3.0.0'
+    }
+    flavorDimensions "distribution"
+    productFlavors {
+        offline { dimension "distribution" }
+        commercial {
+            dimension "distribution"
+            applicationIdSuffix ".commercial"
+            versionNameSuffix "-commercial"
+        }
     }
     sourceSets.main {
         manifest.srcFile 'AndroidManifest.xml'
-        java.srcDirs = ['.']
+        java.srcDirs = ['build/editorJava']
         java.include 'MainActivity.java'
         res.srcDirs = ['res']
         assets.srcDirs = ['build/editor']
@@ -24,4 +34,12 @@ tasks.register('copyEditor', Copy) {
         if (!file('../dist/index.html').exists()) throw new GradleException('Run node bundle.js first')
     }
 }
-preBuild.dependsOn copyEditor
+tasks.register('copyActivity', Copy) {
+    from 'MainActivity.java'
+    into 'build/editorJava'
+}
+preBuild.dependsOn copyEditor, copyActivity
+
+repositories { google(); mavenCentral() }
+dependencies { commercialImplementation 'com.google.android.gms:play-services-ads:24.9.0' }
+

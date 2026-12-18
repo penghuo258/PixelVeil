@@ -1,4 +1,4 @@
-PixelVeil 2.5 · GNU AGPL-3.0 · Source and build instructions
+PixelVeil 3.0.0 · GNU AGPL-3.0 · Source and build instructions
 https://github.com/penghuo258/PixelVeil
 
 Third-party files are redistributed as supplied and retain their own terms.

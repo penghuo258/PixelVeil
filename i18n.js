@@ -1,5 +1,7 @@
 // Translate text nodes only. Never read the photo, file name or embedded model data.
-const phrases=`撤销|Undo|元に戻す
+const phrases=`本地文件|Local files|端末のファイル
+相册|Photos|写真
+撤销|Undo|元に戻す
 重做|Redo|やり直す
 打开|Open|開く
 保存并分享|Save and share|保存して共有

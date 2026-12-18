@@ -33,7 +33,7 @@ function decode(tensor,crop,deep=false){
  if(x>ox+w||y>oy+h||!(a>0&&b>0))continue
  const pad=Math.max(minimum(W,H)*2,.35*Math.max(a,b))
  const rect=[x-a/2-pad,y-b/2-pad,x+a/2+pad,y+b/2+pad]
- rect.weak=score<limit;rect.score=score;rect.kind='model'
+ rect.weak=score<limit;rect.score=score;rect.kind='model';rect.pad=pad
  rect.indirect=cls===0||cls===15;rect.rival=!targets.includes(winner)&&d[(4+winner)*n+i]>score*1.5
  hits.push(rect)
  }
@@ -75,7 +75,7 @@ function animeHits(tensor,crop,scale,left,top,deep=false){
  if(!(x>=0&&x<w&&y>=0&&y<h&&a>0&&b>0))continue
  const pad=Math.max(minimum(W,H)*1.5,Math.max(a,b)*.30)
  const rect=[ox+x-a/2-pad,oy+y-b/2-pad,ox+x+a/2+pad,oy+y+b/2+pad]
- rect.weak=score<threshold;rect.score=score;rect.kind='anime'
+ rect.weak=score<threshold;rect.score=score;rect.kind='anime';rect.pad=pad;rect.index=i
  rect.indirect=k===6;rect.rival=!targets.includes(winner)&&d[(4+winner)*n+i]>score*1.5
  hits.push(rect)
  }
@@ -89,14 +89,72 @@ async function scan(session,crop,anime=false,deep=false){
  g.drawImage(original,x,y,w,h,left,top,w*s,h*s)
  const pix=g.getImageData(0,0,size,size).data,N=size*size,input=new Float32Array(N*3)
  for(let j=0;j<3;j++)for(let i=0;i<N;i++)input[j*N+i]=pix[4*i+j]/255
- const out=await session.run({[session.inputNames[0]]:new ort.Tensor('float32',input,[1,3,size,size])},[session.outputNames[0]])
+ const out=await session.run({[session.inputNames[0]]:new ort.Tensor('float32',input,[1,3,size,size])},anime?session.outputNames:[session.outputNames[0]])
  const tensor=out[session.outputNames[0]]
  const hits=anime?animeHits(tensor,crop,s,left,top,deep):decode(tensor,crop,deep)
  if(crop[4])for(const rect of hits){
  const axis=2*x+w
  ;[rect[0],rect[2]]=[axis-rect[2],axis-rect[0]]
  }
+ if(anime&&out[session.outputNames[1]]){
+ const proto=out[session.outputNames[1]]
+ // Decode only the strongest distinct boxes. Store runs, never a whole prototype tensor.
+ const used=[]
+ for(const r of hits.slice().sort((a,b)=>b.score-a.score)){
+ if(used.length>=24||used.some(q=>overlap(r,q)>.65))continue
+ used.push(r);r.shape=decodeShape(tensor,proto,r,crop,s,left,top)
+ }
+ }
  return hits
+}
+function innerBounds(r){
+ if(!r.pad)return r.slice()
+ const pad=r.pad
+ return [r[0]+pad,r[1]+pad,r[2]-pad,r[3]-pad]
+}
+function decodeShape(tensor,proto,r,crop,s,left,top){
+ const [,channels,h,w]=proto.dims,[ox,oy,cw,,flip]=crop
+ if(channels!==32||h!==160||w!==160)return null
+ const [l,t,u,v]=innerBounds(r),n=tensor.dims[2],step=4/s
+ const X=a=>(flip?ox+cw-a:a-ox)/step+left/4
+ const x0=clamp(Math.floor(Math.min(X(l),X(u))),0,w),x1=clamp(Math.ceil(Math.max(X(l),X(u))),0,w)
+ const y0=clamp(Math.floor((t-oy)/step+top/4),0,h),y1=clamp(Math.ceil((v-oy)/step+top/4),0,h)
+ const mask=new Uint8Array(w*h),coeff=new Float32Array(32)
+ for(let k=0;k<32;k++)coeff[k]=tensor.data[(11+k)*n+r.index]
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+ const idx=y*w+x
+ let logit=0
+ for(let k=0;k<32;k++)logit+=proto.data[k*w*h+idx]*coeff[k]
+ if(logit>0)mask[idx]=1
+ }
+ // Shrink the silhouette one prototype pixel before projecting it onto the photo.
+ const runs=[]
+ for(let y=y0+1;y<y1-1;y++){
+ let first=-1
+ for(let x=x0+1;x<x1;x++){
+ const i=y*w+x
+ const inside=x<x1-1&&mask[i]&&mask[i-1]&&mask[i+1]&&mask[i-w]&&mask[i+w]&&mask[i-w-1]&&mask[i+w+1]&&mask[i+w-1]&&mask[i-w+1]
+ if(inside&&first<0)first=x
+ if(!inside&&first>=0){
+ const a=(first-left/4)*step,b=(x-left/4)*step
+ const L=Math.ceil(Math.max(l,flip?ox+cw-b:ox+a)),R=Math.floor(Math.min(u,flip?ox+cw-a:ox+b))
+ const T=Math.round(oy+(y-top/4)*step),B=Math.round(oy+(y+1-top/4)*step)
+ if(R>L&&B>T)runs.push([L,T,R-L,B-T])
+ first=-1
+ }
+ }
+ }
+ return runs.length?runs:null
+}
+function interiorFor(q){
+ if(!q.anchor)return selectedRect(q.rect)
+ const r=innerBounds(q.anchor)
+ const area=r.map((v,k)=>clamp(k<2?Math.floor(v):Math.ceil(v),0,k%2?H:W))
+ const [l,t,u,v]=area,shape=new Path2D()
+ if(q.anchor.shape)for(const row of q.anchor.shape)shape.rect(...row)
+ else shape.ellipse((l+u)/2,(t+v)/2,Math.max(0,u-l)*.40,Math.max(0,v-t)*.40,0,0,Math.PI*2)
+ area.interior=shape
+ return area
 }
 function plan(option){
  const deep=option==='deep',crops=[[0,0,W,H]]
@@ -210,7 +268,7 @@ async function runDetection(preview){
  if(preview)beginReview(hits,deep)
  else{
  const items=proposals(hits,deep,true)
- const areas=items.filter(q=>q.auto).map(q=>black?q.rect.map((v,k)=>clamp(k<2?Math.floor(v):Math.ceil(v),0,k%2?H:W)):regionsFor([q.rect])[0])
+ const areas=items.filter(q=>q.auto).map(interiorFor).filter(a=>a&&a[2]>a[0]&&a[3]>a[1])
  if(areas.length){
  $('effects').children[black?5:0].click()
  reset();apply(false,false,areas)
@@ -221,10 +279,11 @@ async function runDetection(preview){
  const btn=document.createElement('button')
  btn.textContent='查看待核区 '+pending.length
  btn.style.cssText='display:inline-flex;margin-left:8px;padding:3px 8px;color:#ffd183;font-size:12px'
- btn.onclick=()=>{if(id===revision&&!scanning)beginReview([],false,pending.map(q=>({rect:q.rect,on:false,label:'待核'})))}
+ btn.onclick=()=>{if(id===revision&&!scanning)beginReview([],false,pending.map(q=>({...q,on:false,label:'待核'})))}
  result.appendChild(btn)
  }else if(areas.length)result.textContent+=' · 请复核结合及插入位置'
  }
+ return !preview && past.length>0
  }catch(err){console.error(err);if(id===revision)result.textContent='本地识别失败，请手动遮罩或更新浏览器。'}
  finally{
  if(cancelled&&id===revision)result.textContent='已取消，本次扫描未改图'
@@ -252,38 +311,28 @@ function proposals(hits,deep,automatic=false){
  // High recall keeps every v2.3 candidate, including corroborated weak signals.
  const legacy=g.strong||support>=2||hits.some(r=>r.pass!==g.anchor.pass&&overlap(r,g.anchor)>.22)
  const auto=automatic&&(($('sensitive').checked&&legacy)||qualifies(g.anchor,hits)||(single&&g.strong&&!g.anchor.indirect&&!g.anchor.rival))
- items.push({anchor:g.anchor,rect:g.rect,on,auto,label:on?'建议':'待核'})
+ const anchor=g.anchor.shape?g.anchor:hits.find(q=>q.shape&&overlap(q,g.anchor)>.65)||g.anchor
+ const bounds=innerBounds(anchor)
+ if(bounds[2]<=0||bounds[3]<=0||bounds[0]>=W||bounds[1]>=H)continue
+ items.push({anchor,rect:bounds,on,auto,label:on?'建议':'待核'})
  }
- if(deep){
- const n=items.length
- for(let i=0;i<n;i++)for(let j=0;j<i;j++){
- const a=items[i].rect,b=items[j].rect
- const gap=k=>Math.max(a[k],b[k])-Math.min(a[k+2],b[k+2])
- const size=r=>Math.max(r[2]-r[0],r[3]-r[1])
- const dist=Math.hypot(Math.max(0,gap(0)),Math.max(0,gap(1)))
- if(!dist||dist>Math.min(.12*Math.max(W,H),.55*Math.min(size(a),size(b))))continue
- const x=[Math.max(a[0],b[0]),Math.min(a[2],b[2])],y=[Math.max(a[1],b[1]),Math.min(a[3],b[3])]
- const pad=minimum(W,H)
- const rect=[Math.min(...x)-pad,Math.min(...y)-pad,Math.max(...x)+pad,Math.max(...y)+pad]
- if(!items.some(q=>q.auto&&overlap(rect,q.rect)>.6))items.push({rect,auto:items[i].auto&&items[j].auto,on:items[i].on&&items[j].on,label:'间隙',parents:[i,j]})
- }
- }
+ // Never mask a guessed gap outside of a confirmed region.
  return items
 }
 const choiceHome=$('choice').parentNode
 function beginReview(hits,deep,ready=null){
  $('result').textContent='请复核轮廓、结合及插入位置';reset();drag=null;panReview=false;review=ready||proposals(hits,deep)
  $('tip').hidden=true
- for(const id of ['save','share','open','undo','redo','compare'])$(id).disabled=true
+ for(const id of ['save','share','open','localFiles','undo','redo','compare'])$(id).disabled=true
  $('actions').prepend($('choice'));$('review').hidden=false
  document.body.classList.add('review');$('review').parentNode.scrollTop=0
  $('move').classList.remove('on');stage.style.cursor='crosshair'
  refreshReview();layout()
 }
 function endReview(){
- review=drag=null;panReview=false;$('boxes').replaceChildren();$('chips').replaceChildren()
+ reset();review=drag=null;panReview=false;$('boxes').replaceChildren();$('chips').replaceChildren()
  document.body.classList.remove('review');$('review').hidden=true;choiceHome.insertBefore($('choice'),choiceHome.lastElementChild)
- for(const id of ['save','share','open','compare'])$(id).disabled=false
+ for(const id of ['save','share','open','localFiles','compare'])$(id).disabled=false
  $('power').disabled=effect===5;stage.style.cursor=mode===3?'grab':'crosshair'
  historyUI();layout()
 }
@@ -293,9 +342,12 @@ function selectedRect(r){
 }
 function drawBoxes(draft){
  const layer=$('boxes');layer.replaceChildren()
+ pen.clearRect(0,0,W,H);pen.save();pen.globalAlpha=.5;pen.fillStyle='#56eac4'
+ for(const q of review)if(q.on&&q.bounds?.interior)pen.fill(q.bounds.interior)
+ pen.restore()
  function draw(r,label,on){
  if(!r)return
- const [x,y,u,v]=r,b=document.createElement('div'),tag=document.createElement('span')
+ const [x,y,u,v]=r,b=document.createElement('div'),tag=document.createElement('span');if(r.interior)b.style.background='transparent'
  b.className=on?'box':'box off'
  Object.assign(b.style,{left:100*x/W+'%',top:100*y/H+'%',width:100*(u-x)/W+'%',height:100*(v-y)/H+'%'})
  tag.textContent=label;b.appendChild(tag);layer.appendChild(b)
@@ -308,7 +360,7 @@ function refreshReview(){
  chips.replaceChildren()
  let total=0
  review.forEach((q,i)=>{
- q.bounds=selectedRect(q.rect);if(q.on)total++
+ q.bounds=interiorFor(q);if(q.on)total++
  const btn=document.createElement('button')
  btn.textContent=(q.on?'✓ ':'')+(i+1)+' '+q.label;btn.classList.toggle('on',q.on)
  btn.setAttribute('aria-pressed',q.on);btn.onclick=()=>toggleRegion(i);chips.appendChild(btn)

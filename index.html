@@ -12,10 +12,20 @@ section{flex-wrap:wrap;gap:10px;margin:28px 0 10px}button{padding:12px 18px;bord
 button:first-child{background:#80eac9;color:#0f2927}button:disabled{opacity:.55}
 canvas{width:100%;border-radius:24px;box-shadow:0 20px 50px #0004}footer{border-top:1px solid #2b4241;padding:20px 0;font-size:14px}#status{font-size:13px}a:hover{color:#80eac9}
 @media(max-width:760px){main{display:flex;flex-direction:column;padding:32px 0;gap:25px}canvas{max-width:370px}footer{display:block}button{padding:10px 12px;font-size:14px}}
+
+main{padding:7vh 0}#apk{display:inline-block;text-decoration:none;background:#80eac9;color:#102b25;border-radius:10px;padding:12px 16px;font-weight:700}
+#start{background:transparent;color:inherit}
+#help{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 0 36px}
+article{background:#172625;padding:22px;border-radius:16px}
+article h2{font-size:18px;margin:0}article p{font-size:15px;margin:9px 0 0}
+#sponsor{display:block;border:1px solid #425d59;padding:16px;border-radius:12px;margin:20px 0}#sponsor[hidden]{display:none}
+@media(max-width:740px){#help{grid-template-columns:1fr}nav{gap:8px}main{gap:24px;padding:30px 0}footer{flex-wrap:wrap}}
 </style>
 <nav><b>PixelVeil</b><select id="lang" aria-label="Language"><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option></select><a href="https://github.com/penghuo258/PixelVeil">GitHub ↗</a></nav>
-<main><div><small>PIXELVEIL &nbsp; / &nbsp; 2.5</small><h1></h1><p></p><section><button id="start"></button><button id="download"></button></section><div role="status" id="status"></div></div>
+<main><div><small>PIXELVEIL &nbsp; / &nbsp; 3.0</small><h1></h1><p></p><section><a id="apk" href="https://github.com/penghuo258/PixelVeil/releases/download/v3.0.0/PixelVeil-3.0.0.apk"></a><button id="start"></button><button id="download"></button></section><div role="status" id="status"></div></div>
 <canvas width="640" height="640" aria-label="Pixel mosaic landscape"></canvas></main>
+<div id="help"><article><h2></h2><p></p></article><article><h2></h2><p></p></article><article><h2></h2><p></p></article></div>
+<a hidden id="sponsor" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer"></a>
 <footer><span></span><a href="https://github.com/penghuo258/PixelVeil/blob/master/NOTICE.md">AGPL-3.0</a></footer>
 <script src="bundle.js"></script><script>
 const copy={
@@ -24,7 +34,18 @@ zh:['照片打码，在本机完成。','先预览候选区域，也可以一键
 ja:['端末内で画像をマスク。','候補を確認して範囲を追加するか、自動で処理できます。画像を送信せずに単層の PNG として保存します。','エディターを開く','オフライン版 ↓','初回は約 23 MB を取得します。保存した HTML はオフラインで使えます。','自動検出には見落としがあります。共有前に画像全体をご確認ください。','準備中…','読み込みに失敗しました。再試行してください。','保存の準備ができました。']}
 const $=q=>document.querySelector(q),lang=$('#lang')
 lang.value=copy[navigator.language.slice(0,2)]?navigator.language.slice(0,2):'en'
-lang.onchange=()=>{document.documentElement.lang=lang.value;['h1','p','#start','#download','#status','footer span'].forEach((q,i)=>$(q).textContent=copy[lang.value][i])}
+const monetagSmartLink=''
+const guide={
+zh:['下载 Android APK ↓','单张或批量','在相册或文件夹选一张直接编辑。选 2–30 张自动进入批处理。','复核后导出','检查遮罩边缘，排除不满意的结果，再保存 PNG 或 ZIP。未打码的图片会跳过批量导出。','隐私与安装','APK 无联网权限。只从本项目 GitHub Releases 下载。广告链接会打开第三方网站，下载无需点击广告。','广告 · 查看外部推广 ↗'],
+en:['Android APK ↓','One image or a batch','Pick one photo to edit, or select 2–30 from Photos or Files to start a batch.','Review and export','Check edges and exclude unwanted results. Save PNG or ZIP. Unmasked images are skipped in batches.','Privacy and installation','The APK has no internet permission. Download only from our GitHub Releases. Optional ads open external sites. No ad click is required.','Ad · External offer ↗'],
+ja:['Android APK を入手 ↓','1枚でもまとめても','写真またはファイルから1枚選ぶと編集、2〜30枚で一括処理を開始します。','確認して保存','境界を確認して不要な結果を除き、PNG または ZIP で保存。未加工の画像は一括出力から除外されます。','プライバシーと配布','APK に通信権限はありません。公式 GitHub Releases から入手してください。広告は外部サイトを開きます。クリックは任意です。','広告 · 外部サイトへ ↗']}
+if(monetagSmartLink && new URL(monetagSmartLink).protocol==='https:'){
+ $('#sponsor').href=monetagSmartLink;$('#sponsor').hidden=false
+}
+lang.onchange=()=>{
+ document.querySelectorAll('#apk,article h2,article p,#sponsor').forEach((node,i)=>node.textContent=guide[lang.value][i])
+ document.title='PixelVeil 3.0 · '+copy[lang.value][0]
+document.documentElement.lang=lang.value;['h1','p','#start','#download','#status','footer span'].forEach((q,i)=>$(q).textContent=copy[lang.value][i])}
 lang.onchange()
 const c=$('canvas'),g=c.getContext('2d'),sky=g.createLinearGradient(0,0,0,640)
 sky.addColorStop(0,'#2b7f82');sky.addColorStop(.56,'#ffca91');sky.addColorStop(1,'#145760')
